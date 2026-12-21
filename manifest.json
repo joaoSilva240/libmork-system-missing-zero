@@ -1,7 +1,7 @@
 {
   "id": "missing_zero",
   "name": "MISSING — Edição ZERO",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "sdkVersion": "^1.0.0",
   "description": "Horror analógico e investigação minimalista: ficha pautada, Teia de Investigação e regras de teste 2d6.",
   "author": { "name": "João Silva", "url": "https://github.com/joaoSilva240" },
