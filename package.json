@@ -1,12 +1,12 @@
 {
   "name": "libmork-system-missing-zero",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "libmork-plugin build",
-    "validate": "libmork-plugin validate",
-    "pack": "libmork-plugin pack",
+    "validate": "npm run build && libmork-plugin validate --dist dist",
+    "pack": "npm run build && libmork-plugin pack --dist dist",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "migrate": "tsx scripts/migrate-missing-zero.ts"
@@ -15,6 +15,7 @@
   "devDependencies": {
     "@libmork/plugin-kit": "^1.0.0",
     "@libmork/sdk": "^1.0.0",
+    "@types/node": "^22.13.10",
     "@types/react": "^19.0.0",
     "lucide-react": "^1.37.0",
     "react": "^19.2.0",

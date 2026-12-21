@@ -12,6 +12,8 @@ describe("MISSING — Edição ZERO plugin package", () => {
     expect(missingZeroPlugin.manifest.id).toBe("missing_zero");
     expect(missingZeroPlugin.character.creator).toBeDefined();
     expect(missingZeroPlugin.character.sheet).toBeDefined();
+    expect(missingZeroPlugin.character.card).toBeDefined();
+    expect(missingZeroPlugin.character.publicSheet).toBeDefined();
     expect(missingZeroPlugin.shield?.panels?.map((panel) => panel.id)).toEqual(["voice", "investigation", "session-ledger"]);
     expect(missingZeroPlugin.rules.d20Combat).toBeUndefined();
   });

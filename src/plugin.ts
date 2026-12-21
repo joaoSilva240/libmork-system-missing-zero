@@ -5,7 +5,7 @@ import { missingManifest } from "./manifest";
 import { missingTheme } from "./theme";
 import { canDeclareEpiphany, resolveTest, roll2d6 } from "./rules";
 import { missingCharacterSchema, type MissingCharacterData } from "./character";
-import { MissingCompendiumEditor, MissingDiceRollerModal, MissingHabitantCard, MissingHabitantCreateForm, MissingHabitantSheet, MissingInvestigationBoard, MissingSessionLedger, MissingSessionLog, MissingVoicePanel } from "./components";
+import { MissingCompendiumEditor, MissingDiceRollerModal, MissingHabitantCard, MissingHabitantCreateForm, MissingHabitantPublicSheet, MissingHabitantSheet, MissingInvestigationBoard, MissingSessionLedger, MissingSessionLog, MissingVoicePanel } from "./components";
 
 export { missingCharacterSchema } from "./character";
 
@@ -56,7 +56,7 @@ export const missingZeroPlugin = defineLibmorkPlugin({
   manifest: missingManifest,
   rules,
   themes: missingTheme,
-  character: { creator: MissingHabitantCreateForm, card: MissingHabitantCard, sheet: MissingHabitantSheet },
+  character: { creator: MissingHabitantCreateForm, card: MissingHabitantCard, sheet: MissingHabitantSheet, publicSheet: MissingHabitantPublicSheet },
   shield: { panels: [
     { id: "voice", label: "A Voz", shortLabel: "Voz", icon: Clapperboard, component: MissingVoicePanel },
     { id: "investigation", label: "Investigação", shortLabel: "Teia", icon: BookOpen, component: MissingInvestigationBoard },

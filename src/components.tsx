@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getLibmorkHost, type CharacterCreatorProps, type CharacterSheetProps, type CharacterCardProps, type ShieldPanelProps, type DiceRollerModalProps, type SessionLogItemProps, type CompendiumEditorProps } from "@libmork/sdk";
+import { getLibmorkHost, type CharacterCreatorProps, type CharacterSheetProps, type CharacterCardProps, type PublicSheetProps, type ShieldPanelProps, type DiceRollerModalProps, type SessionLogItemProps, type CompendiumEditorProps } from "@libmork/sdk";
 import type { InvestigationConnection, LedgerEvent, MissingClue, MissingHabitant, MissingScene } from "./types";
 import { EQUIPMENT_TABLE_2D6 } from "./types";
 import { canDeclareEpiphany, checkHabitantDisappearance, roll2d6, validateSceneDanger } from "./rules";
@@ -35,14 +35,38 @@ export function MissingHabitantCard({ character, compact, onOpen }: CharacterCar
   return <button type="button" className={`${card} text-left ${compact ? "p-2" : ""}`} onClick={() => onOpen?.(character.id)}><strong>{character.data.name}</strong><span className="ml-2 text-sm text-[#c5b99c]">{character.data.status === "missing" ? "Desaparecido" : `${character.data.lines.filter((line) => !line.isErased).length} memórias`}</span></button>;
 }
 
+export function MissingHabitantPublicSheet({ character, campaignName }: PublicSheetProps<MissingCharacterData>) {
+  const { data } = character;
+  const activeMemories = data.lines.filter((line) => !line.isErased).length;
+  const disappeared = data.status === "missing" || checkHabitantDisappearance(data.lines);
+  return <article className={`${card} mx-auto max-w-3xl`} data-plugin-id={character.systemId}>
+    <header className="border-b border-[#625946] pb-4"><p className="text-xs uppercase tracking-[.2em] text-[#95bad7]">Registro público · MISSING — Edição ZERO</p><h1 className="mt-2 text-3xl">{data.name}</h1><p className="mt-1 text-sm text-[#c5b99c]">{campaignName ? `Campanha: ${campaignName} · ` : ""}{disappeared ? "Habitante desaparecido" : `${activeMemories} memórias preservadas`}</p></header>
+    {data.portraitUrl && <img className="mt-4 max-h-72 max-w-full object-cover" src={data.portraitUrl} alt={`Retrato de ${data.name}`} />}
+    <section className="mt-5"><h2 className="text-xl">Registro de memórias</h2><ol className="mt-2 space-y-2">{data.lines.map((line) => <li key={line.id} className={line.isErased ? "line-through opacity-50" : ""}><span className="mr-2">{line.index}.</span>{line.text || "[Em branco]"}{line.isErased && <small className="ml-2">Rasurada</small>}</li>)}</ol></section>
+    <section className="mt-5"><h2 className="text-xl">Equipamentos</h2><ul className="mt-2 list-inside list-disc">{data.equipments.map((item) => <li key={item.id} className={item.status === "lost" ? "line-through opacity-50" : ""}>{item.name || `Espaço ${item.slot}`}{item.notes ? ` — ${item.notes}` : ""}{item.status === "lost" ? " (perdido)" : ""}</li>)}</ul></section>
+  </article>;
+}
+
 export function MissingHabitantSheet({ character, readOnly, onChange, onPatch, onRoll }: CharacterSheetProps<MissingCharacterData>) {
   const data = character.data;
   const disappeared = data.status === "missing" || checkHabitantDisappearance(data.lines);
-  const patchLine = (id: string, update: Partial<MissingHabitant["lines"][number]>) => {
-    const lines = data.lines.map((line) => line.id === id ? { ...line, ...update } : line);
-    void onChange({ ...data, lines }, { name: data.name, resources: [{ id: "memories", label: "Memórias", current: lines.filter((x) => !x.isErased).length, max: lines.length }], conditions: [], status: disappeared ? "unknown" : "alive" });
+  const persist = (next: MissingCharacterData) => {
+    const activeMemories = next.lines.filter((line) => !line.isErased).length;
+    const isGone = next.status === "missing" || checkHabitantDisappearance(next.lines);
+    void onChange(next, { name: next.name, subtitle: "Habitante · MISSING — Edição ZERO", avatarUrl: next.portraitUrl, resources: [{ id: "memories", label: "Memórias", shortLabel: "MEM", current: activeMemories, max: next.lines.length, tone: isGone ? "danger" : "info", primary: true }], conditions: isGone ? [{ id: "erased", name: "Apagado da existência", severity: "critical" }] : [], status: isGone ? "unknown" : "alive", tags: ["missing_zero"] });
   };
-  return <section className={card}><h2 className="text-2xl">{data.name}</h2><p className="mb-4 text-sm">{disappeared ? "Este habitante foi apagado." : "Registro de memórias · Edição ZERO"}</p><ol className="space-y-2">{data.lines.map((line) => <li key={line.id} className="flex gap-2"><span>{line.index}.</span><input aria-label={`Memória ${line.index}`} disabled={readOnly || line.isErased} className="min-w-0 flex-1 border-b border-dashed bg-transparent" value={line.text} onChange={(e) => patchLine(line.id, { text: e.target.value })} /><button disabled={readOnly || line.isErased} onClick={() => patchLine(line.id, { isErased: true, erasedAt: new Date().toISOString() })}>Rasurar</button></li>)}</ol><h3 className="mt-5 font-semibold">Equipamentos</h3>{data.equipments.map((item) => <p key={item.id}>{item.slot}. {item.name} {item.status === "lost" && "(perdido)"}</p>)}<button className="mt-4" onClick={() => void onRoll?.({ action: "test", type: "common", characterId: character.id })}>Abrir rolagem</button></section>;
+  const patchLine = (id: string, update: Partial<MissingHabitant["lines"][number]>) => {
+    persist({ ...data, lines: data.lines.map((line) => line.id === id ? { ...line, ...update } : line) });
+  };
+  const patchEquipment = (slot: MissingCharacterData["equipments"][number]["slot"], update: Partial<MissingCharacterData["equipments"][number]>) => {
+    persist({ ...data, equipments: data.equipments.map((item) => item.slot === slot ? { ...item, ...update } : item) as MissingCharacterData["equipments"] });
+  };
+  return <section className={card}>
+    <header className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl">{data.name}</h2><p className="text-sm">{disappeared ? "Este habitante foi apagado." : "Registro de memórias · Edição ZERO"}</p></div><label>Status<select aria-label="Status do habitante" disabled={readOnly} value={data.status} onChange={(event) => persist({ ...data, status: event.target.value as MissingCharacterData["status"] })}><option value="active">Ativo</option><option value="missing">Desaparecido</option></select></label></header>
+    <ol className="space-y-2">{data.lines.map((line) => <li key={line.id} className={`flex gap-2 ${line.isErased ? "opacity-60" : ""}`}><span>{line.index}.</span><input aria-label={`Memória ${line.index}`} disabled={readOnly || line.isErased} className={`min-w-0 flex-1 border-b border-dashed bg-transparent ${line.isErased ? "line-through" : ""}`} value={line.text} onChange={(e) => patchLine(line.id, { text: e.target.value })} /><button type="button" disabled={readOnly || line.isErased} onClick={() => patchLine(line.id, { isErased: true, erasedAt: new Date().toISOString() })}>Rasurar</button></li>)}</ol>
+    <h3 className="mt-5 font-semibold">Equipamentos</h3><div className="mt-2 grid gap-2">{data.equipments.map((item) => <fieldset key={item.id} disabled={readOnly} className="flex flex-wrap items-center gap-2 rounded border border-[#625946] p-2"><legend>Espaço {item.slot}</legend><input aria-label={`Equipamento ${item.slot}`} className="min-w-0 flex-1 bg-transparent" value={item.name} onChange={(event) => patchEquipment(item.slot, { name: event.target.value })} /><input aria-label={`Notas do equipamento ${item.slot}`} className="min-w-0 flex-1 bg-transparent" placeholder="Notas" value={item.notes ?? ""} onChange={(event) => patchEquipment(item.slot, { notes: event.target.value })} /><select aria-label={`Estado do equipamento ${item.slot}`} value={item.status} onChange={(event) => patchEquipment(item.slot, { status: event.target.value as "active" | "lost" })}><option value="active">Ativo</option><option value="lost">Perdido</option></select></fieldset>)}</div>
+    <button type="button" className="mt-4" onClick={() => void onRoll?.({ action: "test", type: "common", characterId: character.id })}>Abrir rolagem</button>
+  </section>;
 }
 
 export function MissingVoicePanel({ campaignState, onUpdateCampaignState }: ShieldPanelProps) {
